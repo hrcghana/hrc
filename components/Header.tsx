@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { Menu, X, Phone, Mail, Clock, ChevronDown } from 'lucide-react';
+import { Menu, X, Phone, Mail, Clock, ChevronDown, LogIn } from 'lucide-react';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { trackEvent } from '@/lib/analytics';
+import { PORTAL_URL } from '@/lib/constants';
 import NewBlogBadge from './NewBlogBadge';
 import type { PostMeta } from '@/lib/posts';
 
@@ -111,9 +112,22 @@ const Header = ({ newPost }: { newPost?: PostMeta | null }) => {
                 info@hrcghana.com
               </a>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Clock size={11} className="text-hrc-red" />
-              <span>Mon – Fri: 8AM – 6PM &nbsp;|&nbsp; Sat: 9AM – 4PM</span>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-1.5">
+                <Clock size={11} className="text-hrc-red" />
+                <span>Mon – Fri: 8AM – 6PM &nbsp;|&nbsp; Sat: 9AM – 4PM</span>
+              </div>
+              <span className="w-px h-3.5 bg-white/20" aria-hidden="true" />
+              <a
+                href={PORTAL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 font-semibold tracking-wider uppercase hover:text-white transition-colors duration-200"
+                onClick={() => trackEvent('portal_clicked', { location: 'top-bar' })}
+              >
+                <LogIn size={11} className="text-hrc-red" />
+                Client Portal
+              </a>
             </div>
           </div>
         </div>
@@ -219,8 +233,27 @@ const Header = ({ newPost }: { newPost?: PostMeta | null }) => {
                 </span>
               </Link>
 
-              {/* CTA Button */}
-              <Link href="/contact" className="ml-2">
+              {/* CTA Buttons */}
+              <a
+                href={PORTAL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ml-2"
+                onClick={() => trackEvent('portal_clicked', { location: 'header-desktop' })}
+              >
+                <Button
+                  variant="ghost"
+                  className={`border text-xs font-semibold tracking-widest uppercase px-5 py-2 rounded-none transition-all duration-300 hover:shadow-lg flex items-center gap-1.5 bg-transparent ${
+                    isScrolled
+                      ? 'border-hrc-blue text-hrc-blue hover:bg-hrc-blue hover:text-white'
+                      : 'border-white/80 text-white hover:bg-white hover:text-hrc-blue'
+                  }`}
+                >
+                  <LogIn size={14} />
+                  Portal
+                </Button>
+              </a>
+              <Link href="/contact">
                 <Button className="bg-hrc-red hover:bg-red-800 text-white text-xs font-semibold tracking-widest uppercase px-5 py-2 rounded-none transition-all duration-300 hover:shadow-lg">
                   Contact
                 </Button>
@@ -300,6 +333,23 @@ const Header = ({ newPost }: { newPost?: PostMeta | null }) => {
                     Contact Us
                   </Button>
                 </Link>
+                <a
+                  href={PORTAL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    trackEvent('portal_clicked', { location: 'header-mobile' });
+                    setIsMobileMenuOpen(false);
+                  }}
+                >
+                  <Button
+                    variant="outline"
+                    className="w-full mt-2 border-hrc-blue text-hrc-blue hover:bg-hrc-blue hover:text-white text-xs font-semibold tracking-widest uppercase rounded-none flex items-center justify-center gap-1.5"
+                  >
+                    <LogIn size={14} />
+                    Client Portal
+                  </Button>
+                </a>
               </div>
             </div>
           )}

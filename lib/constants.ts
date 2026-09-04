@@ -24,6 +24,9 @@ export const SITE = {
   },
 } as const;
 
+/** Client portal — external app where visitors/clients log in to assess services. */
+export const PORTAL_URL = 'https://portal.hrcghana.com';
+
 /**
  * Official social media profiles — update these when profiles are created.
  * Used in Footer links and schema.org sameAs structured data.

@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Phone, Mail, Globe, MapPin, Facebook, Twitter, Linkedin, Instagram, CheckCircle, Loader2 } from 'lucide-react';
-import { SOCIAL_LINKS } from '@/lib/constants';
+import { Phone, Mail, Globe, MapPin, Facebook, Twitter, Linkedin, Instagram, CheckCircle, Loader2, LogIn, ArrowUpRight } from 'lucide-react';
+import { SOCIAL_LINKS, PORTAL_URL } from '@/lib/constants';
 import { trackEvent } from '@/lib/analytics';
 
 /* ─── Newsletter signup form ─── */
@@ -109,7 +109,8 @@ const Footer = () => {
     { name: 'Blog', href: '/blog' },
     { name: 'About', href: '/about' },
     { name: 'Projects', href: '/projects' },
-    { name: 'Contact', href: '/contact' }
+    { name: 'Contact', href: '/contact' },
+    { name: 'Client Portal', href: PORTAL_URL, external: true },
   ];
 
   const iconMap: Record<string, React.ElementType> = { Facebook, Twitter, Linkedin, Instagram };
@@ -137,6 +138,16 @@ const Footer = () => {
             <p className="text-[12px] text-gray-300 mb-1.5 leading-snug">
               Since 2004 — Quality Education, Poverty Reduction, Sustainable Communities.
             </p>
+            <a
+              href={PORTAL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('portal_clicked', { location: 'footer-cta' })}
+              className="inline-flex items-center gap-1.5 mt-1 mb-2.5 px-3 py-1.5 bg-white/10 hover:bg-hrc-red border border-white/20 hover:border-hrc-red rounded text-[11px] font-semibold tracking-widest uppercase transition-all duration-300"
+            >
+              <LogIn size={12} />
+              Client Portal
+            </a>
             <div className="flex space-x-1.5">
               {socialLinks.map((social) => (
                 <a
@@ -175,9 +186,22 @@ const Footer = () => {
             <ul className="space-y-0.5">
               {quickLinks.map((link) => (
                 <li key={link.name}>
-                  <Link href={link.href} className="text-[12px] text-gray-300 hover:text-white transition-colors duration-300">
-                    {link.name}
-                  </Link>
+                  {'external' in link && link.external ? (
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackEvent('portal_clicked', { location: 'footer-links' })}
+                      className="inline-flex items-center gap-1 text-[12px] font-semibold text-white hover:text-yellow-300 transition-colors duration-300"
+                    >
+                      {link.name}
+                      <ArrowUpRight size={11} />
+                    </a>
+                  ) : (
+                    <Link href={link.href} className="text-[12px] text-gray-300 hover:text-white transition-colors duration-300">
+                      {link.name}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
@@ -223,6 +247,17 @@ const Footer = () => {
               <Link href="/privacy" className="text-gray-400 text-[10.8px] hover:text-white transition-colors duration-300">
                 Privacy Policy
               </Link>
+              <span className="text-gray-500 text-[10.8px]">|</span>
+              <a
+                href={PORTAL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackEvent('portal_clicked', { location: 'footer-bottom' })}
+                className="inline-flex items-center gap-0.5 text-gray-400 text-[10.8px] hover:text-white transition-colors duration-300"
+              >
+                <Globe size={10} />
+                portal.hrcghana.com
+              </a>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-[10.8px] text-gray-400">Newsletter:</span>

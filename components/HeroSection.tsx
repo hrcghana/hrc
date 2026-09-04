@@ -3,11 +3,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowRight, PlayCircle, Calendar } from 'lucide-react';
+import { ArrowRight, PlayCircle, Calendar, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Counter from './Counter';
 import HeroBackground3D from './HeroBackground3D';
 import { trackEvent } from '@/lib/analytics';
+import { PORTAL_URL } from '@/lib/constants';
 
 const HeroSection = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -145,6 +146,22 @@ const HeroSection = () => {
                 <PlayCircle className="ml-2 h-4 w-4" />
               </Button>
             </div>
+
+            {/* Existing clients — portal shortcut */}
+            <p className="text-xs sm:text-sm text-gray-300">
+              Already a client?{' '}
+              <a
+                href={PORTAL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackEvent('portal_clicked', { location: 'hero-banner' })}
+                className="inline-flex items-center gap-1 font-semibold text-white underline decoration-hrc-red decoration-2 underline-offset-4 hover:text-yellow-300 transition-colors duration-200"
+              >
+                <LogIn size={13} />
+                Log in to the Client Portal
+              </a>{' '}
+              to assess your courses and services.
+            </p>
 
             {/* Statistics */}
             <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-4 sm:pt-6 border-t border-white/20">

@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Phone, Mail, Globe, MapPin, Send, Clock, CheckCircle } from 'lucide-react';
+import { Phone, Mail, Globe, MapPin, Send, Clock, CheckCircle, LogIn, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { trackEvent } from '@/lib/analytics';
+import { PORTAL_URL } from '@/lib/constants';
 
 const ContactSection = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -127,6 +128,29 @@ const ContactSection = () => {
           <p className="text-base sm:text-lg text-gray-500 max-w-2xl mx-auto">
             Ready to transform your business? Contact us today and let's discuss how we can help you achieve your goals.
           </p>
+        </div>
+
+        {/* Existing clients — portal shortcut */}
+        <div className={`mb-8 sm:mb-10 flex flex-col sm:flex-row items-center justify-between gap-4 bg-hrc-blue text-white px-5 sm:px-8 py-5 rounded-xl shadow-lg ${isVisible ? 'animate-fade-in' : 'opacity-0'}`}>
+          <div className="flex items-center gap-3 text-center sm:text-left">
+            <span className="hidden sm:flex p-2.5 rounded-lg bg-white/10 flex-shrink-0">
+              <LogIn size={22} className="text-yellow-300" />
+            </span>
+            <div>
+              <p className="font-bold text-sm sm:text-base">Already enrolled or working with us?</p>
+              <p className="text-xs sm:text-sm text-gray-300">Log in to the Client Portal to assess your courses, track progress and access services.</p>
+            </div>
+          </div>
+          <a
+            href={PORTAL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackEvent('portal_clicked', { location: 'contact-section' })}
+            className="inline-flex items-center gap-1.5 bg-white text-hrc-blue hover:bg-yellow-300 hover:text-hrc-blue px-5 py-2.5 rounded-none text-xs font-semibold tracking-widest uppercase transition-all duration-300 whitespace-nowrap"
+          >
+            Open Client Portal
+            <ArrowUpRight size={14} />
+          </a>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-16">
