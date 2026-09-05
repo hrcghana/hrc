@@ -5,6 +5,7 @@ import AboutSection from '@/components/AboutSection';
 import ServicesSection from '@/components/ServicesSection';
 import TestimonialsSection from '@/components/TestimonialsSection';
 import WhyChooseUs from '@/components/WhyChooseUs';
+import PartnersSection from '@/components/PartnersSection';
 import ResourcesSection from '@/components/ResourcesSection';
 import ContactSection from '@/components/ContactSection';
 
@@ -135,6 +136,7 @@ export default function Home() {
           <ServicesSection />
           <TestimonialsSection />
           <WhyChooseUs />
+          <PartnersSection />
           <ResourcesSection />
           <ContactSection />
         </main>
