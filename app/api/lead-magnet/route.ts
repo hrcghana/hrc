@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { Resend } from 'resend';
 import { syncToCRM } from '@/lib/crm';
+import { buildPdfBuffer } from '@/lib/pdf';
+import { getPdfResource } from '@/lib/resource-contents';
 
 /**
  * POST /api/lead-magnet
@@ -9,7 +11,7 @@ import { syncToCRM } from '@/lib/crm';
  * Called when a visitor submits the LeadMagnetGate form to download a gated
  * resource. It does three things, in order of importance to the visitor:
  *
- *   1. Emails the *visitor* a confirmation with a link back to their resource.
+ *   1. Emails the *visitor* the requested PDF as an attachment.
  *      This is the "message" people expect after handing over their details.
  *   2. Emails the team an internal notification of the new lead.
  *   3. Syncs the lead to HubSpot CRM (fire-and-forget).
@@ -24,22 +26,21 @@ import { syncToCRM } from '@/lib/crm';
  *                     an address on a domain you've verified in Resend.
  *   LEAD_NOTIFY_TO  — Internal recipient for lead alerts (default info@hrcghana.com)
  *
- * The response never fails on email trouble — the visitor already has the
- * resource revealed on the page. `emailSent` reports whether the confirmation
- * actually went out so the client can adjust its wording.
+ * The response only succeeds when Resend accepts the visitor email. This keeps
+ * the client from claiming delivery when the sender configuration is invalid.
  */
 
 const schema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(254),
   resource: z.string().trim().min(1).max(160),
+  resourceSlug: z.string().trim().min(1).max(120),
   /** The page the resource lives on, so the email can link back to it. */
   resourceUrl: z.string().trim().url().max(500).optional(),
   /** Honeypot — real users leave this empty; bots fill it in. */
   company: z.string().max(0).optional().or(z.literal('')),
 });
 
-const DEFAULT_FROM = 'HRC Ghana <onboarding@resend.dev>';
 const DEFAULT_NOTIFY_TO = 'info@hrcghana.com';
 
 function escapeHtml(value: string): string {
@@ -67,7 +68,7 @@ function buildVisitorEmail(name: string, resource: string, resourceUrl?: string)
   return `
     <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a;">
       <h2 style="color:#0b1f3a;">Thank you, ${firstName}!</h2>
-      <p>Your resource — <strong>${safeResource}</strong> — is ready.</p>
+       <p>Your resource — <strong>${safeResource}</strong> — is attached to this email.</p>
       ${cta}
       <p>We've also added you to our mailing list so you'll be the first to hear about
          new guides, training, and professional development insights from Hedge
@@ -86,6 +87,7 @@ async function sendEmails(
   name: string,
   email: string,
   resource: string,
+  resourceSlug: string,
   resourceUrl: string | undefined,
 ): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
@@ -94,9 +96,21 @@ async function sendEmails(
     return false;
   }
 
-  const from = process.env.RESEND_FROM || DEFAULT_FROM;
+  const from = process.env.RESEND_FROM;
+  if (!from) {
+    console.error('[lead-magnet] RESEND_FROM is not configured');
+    return false;
+  }
   const notifyTo = process.env.LEAD_NOTIFY_TO || DEFAULT_NOTIFY_TO;
   const resend = new Resend(apiKey);
+  const pdfResource = getPdfResource(resourceSlug);
+
+  if (!pdfResource) {
+    console.error('[lead-magnet] Unknown resource slug:', resourceSlug);
+    return false;
+  }
+
+  const pdf = await buildPdfBuffer(pdfResource);
 
   let visitorEmailSent = false;
 
@@ -107,6 +121,7 @@ async function sendEmails(
       to: [email],
       subject: `Your resource is ready: ${resource}`,
       html: buildVisitorEmail(name, resource, resourceUrl),
+      attachments: [{ filename: `${pdfResource.filename}.pdf`, content: pdf.toString('base64') }],
     });
     if (error) {
       console.error('[lead-magnet] Visitor email rejected:', error);
@@ -152,7 +167,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, emailSent: false });
   }
 
-  const { name, email, resource, resourceUrl } = parsed.data;
+  const { name, email, resource, resourceSlug, resourceUrl } = parsed.data;
 
   syncToCRM({
     source: 'lead-magnet',
@@ -162,7 +177,12 @@ export async function POST(request: Request) {
     notes: `Downloaded resource: ${resource}`,
   }).catch((err) => console.warn('[lead-magnet] CRM sync error:', err));
 
-  const emailSent = await sendEmails(name, email, resource, resourceUrl);
+  const emailSent = await sendEmails(name, email, resource, resourceSlug, resourceUrl);
 
-  return NextResponse.json({ success: true, emailSent });
+  return NextResponse.json(
+    emailSent
+      ? { success: true, emailSent: true }
+      : { success: false, emailSent: false, error: 'Resource email could not be sent.' },
+    { status: emailSent ? 200 : 502 },
+  );
 }

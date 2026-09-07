@@ -20,6 +20,8 @@ const config: Config = {
         sm: 'calc(var(--radius) - 4px)',
       },
       colors: {
+        'hrc-blue': 'var(--hrc-blue)',
+        'hrc-red': 'var(--hrc-red)',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

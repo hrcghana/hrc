@@ -156,6 +156,13 @@ ADMIN_SECRET=your-secure-random-string
 # Calendly scheduling URL (optional, has default)
 NEXT_PUBLIC_CALENDLY_URL=https://calendly.com/hrcghana/consultation
 
+# Resend (required for resource emails)
+# RESEND_FROM must use a domain verified in Resend.
+RESEND_API_KEY=your-resend-api-key
+RESEND_FROM=HRC Ghana <noreply@your-verified-domain.com>
+# Optional internal notification recipient
+# LEAD_NOTIFY_TO=info@hrcghana.com
+
 # Google Search Console verification (optional)
 # Add your verification code in app/layout.tsx → metadata → verification → google
 ```

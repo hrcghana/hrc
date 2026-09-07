@@ -13,6 +13,8 @@ interface LeadMagnetGateProps {
   icon?: React.ReactNode;
   /** URL of the downloadable PDF, e.g. /api/download/guide-professional-development */
   downloadUrl?: string;
+  /** Slug used by the server to generate and attach the PDF to the email. */
+  resourceSlug: string;
   /** The content to reveal after email capture */
   children: React.ReactNode;
 }
@@ -33,6 +35,7 @@ export default function LeadMagnetGate({
   resourceDescription,
   icon,
   downloadUrl,
+  resourceSlug,
   children,
 }: LeadMagnetGateProps) {
   const [name, setName] = useState('');
@@ -59,9 +62,6 @@ export default function LeadMagnetGate({
         body: JSON.stringify(lead),
       });
 
-      // Only bad input is worth blocking on — the user can fix that. A
-      // server-side capture failure is our problem, not theirs, so they still
-      // get the resource they came for.
       if (res.status === 400) {
         const data = await res.json().catch(() => ({}));
         setErrorMsg(data.error || 'Please check your details and try again.');
@@ -69,9 +69,7 @@ export default function LeadMagnetGate({
         return;
       }
 
-      if (!res.ok) {
-        console.warn('[LeadMagnetGate] Newsletter capture failed:', res.status);
-      }
+      if (!res.ok) console.warn('[LeadMagnetGate] Newsletter capture failed:', res.status);
     } catch (err) {
       // A hard network failure is worth retrying — the submission never landed.
       console.warn('[LeadMagnetGate] Newsletter request error:', err);
@@ -80,31 +78,35 @@ export default function LeadMagnetGate({
       return;
     }
 
-    setStatus('success');
-    trackEvent('lead_magnet_download', { resource: resourceTitle });
+    try {
+      const emailResponse = await fetch('/api/lead-magnet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...lead,
+          resource: resourceTitle,
+          resourceSlug,
+          resourceUrl: window.location.href,
+        }),
+      });
+      const emailData = await emailResponse.json().catch(() => ({}));
 
-    // Kick off the real download now that the visitor is validated.
-    if (downloadUrl) {
-      setTimeout(() => triggerDownload(downloadUrl), 300);
+      if (!emailResponse.ok || !emailData.emailSent) {
+        setErrorMsg(emailData.error || 'We could not send the resource email. Please try again.');
+        setStatus('error');
+        return;
+      }
+
+      setEmailSent(true);
+      setStatus('success');
+      trackEvent('lead_magnet_download', { resource: resourceTitle });
+
+      if (downloadUrl) setTimeout(() => triggerDownload(downloadUrl), 300);
+    } catch (err) {
+      console.warn('[LeadMagnetGate] Lead-magnet email/CRM error:', err);
+      setErrorMsg('Network error while sending the resource. Please try again.');
+      setStatus('error');
     }
-
-    // Fire-and-forget: emails the visitor their resource confirmation, notifies
-    // the team, and syncs the lead to the CRM. Runs after the reveal so a slow
-    // or failed send never delays the content the visitor came for.
-    fetch('/api/lead-magnet', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...lead,
-        resource: resourceTitle,
-        resourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
-      }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.emailSent) setEmailSent(true);
-      })
-      .catch((err) => console.warn('[LeadMagnetGate] Lead-magnet email/CRM error:', err));
   };
 
   // ── Success state: reveal the content ──
@@ -164,14 +166,14 @@ export default function LeadMagnetGate({
         <h3 className="text-xl sm:text-2xl md:text-3xl font-bold mb-2 sm:mb-3">
           {resourceTitle}
         </h3>
-        <p className="text-sm sm:text-base text-gray-300 mb-6 sm:mb-8 max-w-md mx-auto">
+        <p className="text-sm sm:text-base text-gray-100 mb-6 sm:mb-8 max-w-md mx-auto">
           {resourceDescription}
         </p>
 
         {/* Divider */}
         <div className="flex items-center gap-3 mb-6 sm:mb-8 max-w-xs mx-auto">
           <span className="flex-1 h-px bg-white/20" />
-          <span className="text-xs font-semibold tracking-widest uppercase text-gray-400">
+          <span className="text-xs font-semibold tracking-widest uppercase text-gray-200">
             Get instant access
           </span>
           <span className="flex-1 h-px bg-white/20" />
@@ -180,7 +182,7 @@ export default function LeadMagnetGate({
         {/* Form */}
         <form onSubmit={handleSubmit} className="max-w-sm mx-auto space-y-3 sm:space-y-4">
           <div className="text-left">
-            <label htmlFor="lm-name" className="block text-xs font-medium text-gray-400 mb-1">
+            <label htmlFor="lm-name" className="block text-xs font-medium text-gray-200 mb-1">
               Your Name *
             </label>
             <input
@@ -193,13 +195,13 @@ export default function LeadMagnetGate({
                 if (status === 'error') setStatus('idle');
               }}
               placeholder="Enter your full name"
-              className="w-full px-4 py-2.5 sm:py-3 bg-white/10 border border-white/20 rounded-xl text-black placeholder-gray-400 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-hrc-red focus:border-transparent transition-all duration-200"
+              className="w-full px-4 py-2.5 sm:py-3 bg-white border border-white rounded-xl text-hrc-blue placeholder-gray-500 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-hrc-red focus:border-transparent transition-all duration-200"
               disabled={status === 'loading'}
             />
           </div>
 
           <div className="text-left">
-            <label htmlFor="lm-email" className="block text-xs font-medium text-gray-400 mb-1">
+            <label htmlFor="lm-email" className="block text-xs font-medium text-gray-200 mb-1">
               Email Address *
             </label>
             <input
@@ -212,7 +214,7 @@ export default function LeadMagnetGate({
                 if (status === 'error') setStatus('idle');
               }}
               placeholder="you@example.com"
-              className="w-full px-4 py-2.5 sm:py-3 bg-white/10 border border-white/20 rounded-xl text-black placeholder-gray-400 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-hrc-red focus:border-transparent transition-all duration-200"
+              className="w-full px-4 py-2.5 sm:py-3 bg-white border border-white rounded-xl text-hrc-blue placeholder-gray-500 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-hrc-red focus:border-transparent transition-all duration-200"
               disabled={status === 'loading'}
             />
           </div>
@@ -236,10 +238,10 @@ export default function LeadMagnetGate({
           </button>
 
           {errorMsg && (
-            <p className="text-red-300 text-xs mt-2">{errorMsg}</p>
+            <p className="text-red-200 text-xs mt-2">{errorMsg}</p>
           )}
 
-          <p className="text-xs text-gray-500 mt-3">
+          <p className="text-xs text-gray-200 mt-3">
             No spam. Unsubscribe anytime. By downloading, you agree to our privacy policy.
           </p>
         </form>
