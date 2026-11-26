@@ -4,30 +4,21 @@ import { useEffect, useState } from 'react';
 import Reveal from './Reveal';
 import { Handshake } from 'lucide-react';
 
-const partners = [
+type Partner = {
+  name: string;
+  description?: string;
+};
+
+const partners: Partner[] = [
   {
-    name: 'Optisware',
-    description: 'Technology solutions and digital transformation',
+    name: 'Optisware Digital Solutions',
+    description: 'Empowering futures with AI and Technology',
   },
   {
-    name: 'Ghana TVET Commission',
-    description: 'Technical and Vocational Education and Training',
+    name: 'Genius Link Technology',
   },
   {
-    name: 'Ministry of Education',
-    description: 'National education policy and development',
-  },
-  {
-    name: 'GIZ',
-    description: 'German development cooperation',
-  },
-  {
-    name: 'World Bank',
-    description: 'International development and financing',
-  },
-  {
-    name: 'IFC',
-    description: 'International Finance Corporation',
+    name: 'Gambopat Engineering and Training Center',
   },
 ];
 
@@ -89,9 +80,11 @@ const PartnersSection = () => {
                 </h3>
 
                 {/* Description */}
-                <p className="text-sm text-gray-500 text-center">
-                  {partner.description}
-                </p>
+                {partner.description && (
+                  <p className="text-sm text-gray-500 text-center">
+                    {partner.description}
+                  </p>
+                )}
 
                 {/* Hover Effect Overlay */}
                 <div className="absolute inset-0 bg-gradient-to-r from-hrc-red/5 to-hrc-blue/5 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
